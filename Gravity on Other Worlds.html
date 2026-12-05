@@ -1,0 +1,391 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gravity on Other Worlds</title>
+<style>
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #eaf0ff;
+  background: #101827;
+  --panel: #1a2639;
+  --muted: #a9b6ca;
+  --accent: #65d6c4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px; }
+main { max-width: 850px; margin: auto; }
+header { text-align: center; margin-bottom: 24px; }
+h1 { margin: 0 0 8px; font-size: 28px; }
+header p { color: var(--muted); margin: 0; }
+.panel {
+  background: var(--panel);
+  border: 1px solid #2b3b53;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+h2 { font-size: 17px; margin: 0 0 16px; }
+.planets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.planet {
+  border: 1px solid #40516a;
+  background: #202e43;
+  color: white;
+  border-radius: 12px;
+  padding: 13px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.planet.active {
+  border-color: var(--accent);
+  background: #234348;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.planet strong, .planet span { display: block; }
+.planet span { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.simulation {
+  height: 270px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(#172c49, #344e68);
+}
+.sky-label {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  color: #d4e4f7;
+  font-size: 13px;
+}
+.ground {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 45px;
+  background: #697b68;
+  border-top: 4px solid #a1b38b;
+}
+.person {
+  position: absolute;
+  bottom: 43px;
+  left: 50%;
+  width: 30px;
+  height: 70px;
+  transform: translateX(-50%);
+  transition: bottom 0.08s linear;
+}
+.head {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffd2a6;
+}
+.body {
+  position: absolute;
+  top: 16px;
+  left: 13px;
+  height: 29px;
+  width: 5px;
+  background: #f4f6ff;
+  border-radius: 5px;
+}
+.arm, .leg {
+  position: absolute;
+  width: 5px;
+  border-radius: 5px;
+  background: #f4f6ff;
+  transform-origin: top center;
+}
+.arm { top: 19px; height: 22px; }
+.arm.left { left: 12px; transform: rotate(35deg); }
+.arm.right { left: 15px; transform: rotate(-35deg); }
+.leg { top: 42px; height: 26px; }
+.leg.left { left: 12px; transform: rotate(12deg); }
+.leg.right { left: 15px; transform: rotate(-12deg); }
+.shadow {
+  position: absolute;
+  bottom: 38px;
+  left: 50%;
+  width: 40px;
+  height: 8px;
+  background: #17212b;
+  opacity: .45;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.range-wrap { flex: 1; min-width: 180px; }
+.range-wrap label { display: flex; justify-content: space-between; margin-bottom: 10px; }
+button.jump {
+  border: 0;
+  background: var(--accent);
+  color: #10252b;
+  font-size: 15px;
+  font-weight: bold;
+  border-radius: 10px;
+  padding: 13px 22px;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: not-allowed; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.stat {
+  background: #121e30;
+  padding: 14px;
+  border-radius: 10px;
+}
+.stat span { color: var(--muted); font-size: 12px; display: block; }
+.stat strong { display: block; font-size: 22px; margin-top: 7px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #34445a; }
+th { color: var(--muted); font-weight: normal; }
+td:last-child, th:last-child { text-align: right; }
+tr.selected { color: var(--accent); font-weight: bold; }
+.note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 14px 0 0; }
+@media (max-width: 520px) {
+  body { padding: 18px 12px; }
+  h1 { font-size: 24px; }
+  .panel { padding: 15px; }
+  .stats { grid-template-columns: 1fr; }
+  .stat strong { font-size: 20px; }
+  table { font-size: 12px; }
+  th, td { padding: 10px 4px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Gravity on Other Worlds</h1>
+    <p>How high could you jump beyond Earth?</p>
+  </header>
+
+  <section class="panel">
+    <h2>Choose your world</h2>
+    <div class="planets">
+      <button class="planet active" data-planet="Moon">
+        <strong>🌕 Moon</strong>
+        <span>1.62 m/s²</span>
+      </button>
+      <button class="planet" data-planet="Mars">
+        <strong>🔴 Mars</strong>
+        <span>3.71 m/s²</span>
+      </button>
+      <button class="planet" data-planet="Jupiter">
+        <strong>🟠 Jupiter</strong>
+        <span>24.79 m/s²</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="sceneTitle">Jumping on the Moon</h2>
+    <div class="simulation">
+      <div class="sky-label" id="gravityLabel">Gravity: 1.62 m/s²</div>
+      <div class="shadow" id="shadow"></div>
+      <div class="person" id="person">
+        <div class="head"></div>
+        <div class="body"></div>
+        <div class="arm left"></div>
+        <div class="arm right"></div>
+        <div class="leg left"></div>
+        <div class="leg right"></div>
+      </div>
+      <div class="ground"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Set your jump strength</h2>
+    <div class="controls">
+      <div class="range-wrap">
+        <label for="strength">
+          <span>Take-off speed</span>
+          <strong id="speedValue">4.5 m/s</strong>
+        </label>
+        <input id="strength" type="range" min="2" max="8" step="0.5" value="4.5">
+      </div>
+      <button class="jump" id="jumpButton">Jump!</button>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <span>Maximum jump height</span>
+        <strong id="heightValue">6.25 m</strong>
+      </div>
+      <div class="stat">
+        <span>Time in the air</span>
+        <strong id="timeValue">5.56 s</strong>
+      </div>
+      <div class="stat">
+        <span>Gravity</span>
+        <strong id="gValue">1.62 m/s²</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Compare all three worlds</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>World</th>
+          <th>Gravity</th>
+          <th>Jump height</th>
+          <th>Hang time</th>
+        </tr>
+      </thead>
+      <tbody id="comparison"></tbody>
+    </table>
+    <p class="note">Calculations use the same take-off speed on every world. Jupiter's surface is not solid; its result represents an idealised jump under the gravity near its cloud tops.</p>
+  </section>
+
+  <p class="note">Physics model: maximum height = v² ÷ 2g. Total hang time = 2v ÷ g. Air resistance, spacesuits and changes in jumping ability are not included.</p>
+</main>
+
+<script>
+const worlds = {
+  Moon: { gravity: 1.62, emoji: "🌕" },
+  Mars: { gravity: 3.71, emoji: "🔴" },
+  Jupiter: { gravity: 24.79, emoji: "🟠" }
+};
+
+let currentWorld = "Moon";
+let jumping = false;
+let animationFrame = null;
+
+const strength = document.getElementById("strength");
+const person = document.getElementById("person");
+const shadow = document.getElementById("shadow");
+const jumpButton = document.getElementById("jumpButton");
+
+function getJumpResults(gravity, speed) {
+  return {
+    height: (speed * speed) / (2 * gravity),
+    time: (2 * speed) / gravity
+  };
+}
+
+function updateSimulation() {
+  const speed = Number(strength.value);
+  const gravity = worlds[currentWorld].gravity;
+  const results = getJumpResults(gravity, speed);
+
+  document.getElementById("speedValue").textContent = speed.toFixed(1) + " m/s";
+  document.getElementById("sceneTitle").textContent = "Jumping on " + currentWorld;
+  document.getElementById("gravityLabel").textContent = "Gravity: " + gravity.toFixed(2) + " m/s²";
+  document.getElementById("heightValue").textContent = results.height.toFixed(2) + " m";
+  document.getElementById("timeValue").textContent = results.time.toFixed(2) + " s";
+  document.getElementById("gValue").textContent = gravity.toFixed(2) + " m/s²";
+
+  updateComparison(speed);
+
+  if (!jumping) {
+    person.style.bottom = "43px";
+    shadow.style.width = "40px";
+    shadow.style.opacity = ".45";
+  }
+}
+
+function updateComparison(speed) {
+  const comparison = document.getElementById("comparison");
+  comparison.innerHTML = "";
+
+  Object.entries(worlds).forEach(([name, world]) => {
+    const results = getJumpResults(world.gravity, speed);
+    const row = document.createElement("tr");
+
+    if (name === currentWorld) row.classList.add("selected");
+
+    row.innerHTML = `
+      <td>${name}</td>
+      <td>${world.gravity.toFixed(2)}</td>
+      <td>${results.height.toFixed(2)} m</td>
+      <td>${results.time.toFixed(2)} s</td>
+    `;
+
+    comparison.appendChild(row);
+  });
+}
+
+function selectWorld(name) {
+  if (jumping) return;
+
+  currentWorld = name;
+
+  document.querySelectorAll(".planet").forEach(button => {
+    button.classList.toggle("active", button.dataset.planet === name);
+  });
+
+  updateSimulation();
+}
+
+function jump() {
+  if (jumping) return;
+
+  jumping = true;
+  jumpButton.disabled = true;
+
+  const gravity = worlds[currentWorld].gravity;
+  const speed = Number(strength.value);
+  const results = getJumpResults(gravity, speed);
+  const maxHeight = results.height;
+  const totalTime = results.time;
+  const start = performance.now();
+
+  const visualScale = Math.min(18, 190 / Math.max(maxHeight, 1));
+
+  function animate(now) {
+    const elapsed = (now - start) / 1000;
+    const t = Math.min(elapsed, totalTime);
+    const height = Math.max(0, speed * t - 0.5 * gravity * t * t);
+    const visualHeight = height * visualScale;
+
+    person.style.bottom = (43 + visualHeight) + "px";
+    shadow.style.width = (40 + visualHeight * 0.25) + "px";
+    shadow.style.opacity = String(Math.max(0.12, 0.45 - visualHeight / 500));
+
+    if (elapsed < totalTime) {
+      animationFrame = requestAnimationFrame(animate);
+    } else {
+      person.style.bottom = "43px";
+      shadow.style.width = "40px";
+      shadow.style.opacity = ".45";
+      jumping = false;
+      jumpButton.disabled = false;
+    }
+  }
+
+  animationFrame = requestAnimationFrame(animate);
+}
+
+document.querySelectorAll(".planet").forEach(button => {
+  button.addEventListener("click", () => selectWorld(button.dataset.planet));
+});
+
+strength.addEventListener("input", updateSimulation);
+jumpButton.addEventListener("click", jump);
+
+updateSimulation();
+</script>
+</body>
+</html>
